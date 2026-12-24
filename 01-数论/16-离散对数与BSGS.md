@@ -47,7 +47,7 @@ $$
 2. **Giant Steps**：令 $base = a^t \bmod p$，逐步计算 $base^i \bmod p$（$i = 0, 1, \dots, t$），在哈希表中查找匹配。
 3. 若匹配到 $base^i \equiv b \cdot a^j$，则 $x = i \cdot t - j$ 是一个解。
 
-❓ **为什么减号写成 $x = it - j$ 而不是 $x = it + j$？** 因为 $it - j$ 对 $j \in [0, t)$ 对 $i \ge 0$ 覆盖了所有非负整数——且恰好每个 $x$ 有唯一表示。如果写成 $it + j$，会出现重叠和覆盖不全的问题。
+❓ **为什么减号写成 $x = it - j$ 而不是 $x = it + j$？** 两种写法都能无重叠地覆盖所需区间：给定 $x$ 后，$x = it - j$ 对应 $i = \lceil x/t \rceil$、$j = it - x$，而 $x = it + j$ 对应 $i = \lfloor x/t \rfloor$、$j = x \bmod t$。选择减号的原因是它与 Baby Step 的乘性形式匹配：$a^{it-j}\equiv b$ 等价于 $a^{it}\equiv b\cdot a^j$，只需不断乘以 $a$；若用加号，则要比较 $b\cdot a^{-j}$，必须额外求 $a^{-1}$ 并计算负幂。
 
 ---
 
@@ -76,24 +76,21 @@ $p = 13$，$t = \lceil \sqrt{13} \rceil = 4$。
 
 哈希表：`{5→0, 10→1, 7→2, 1→3}`。
 
-**Giant Step**：$base = a^t = 2^4 = 16 \equiv 3 \pmod{13}$。
+**Giant Step**：$base = a^t = 2^4 = 16 \equiv 3 \pmod{13}$。由于 $b=5\neq1$，按实现从 $i=1$ 开始查表（$b=1$ 时会在函数开头直接返回 $x=0$）。
 
 | $i$ | $base^i \bmod 13$ | 在哈希表中？ |
 |:---:|:------------------:|:----------:|
-| $0$ | $1$ | ✅ $j=3$ |
-| $1$ | $3$ | ❌ |
-| $2$ | $9$ | ❌ |
+| $1$ | $3$ | 否 |
+| $2$ | $9$ | 否 |
+| $3$ | $27 \equiv 1$ | 是，$j=3$ |
 
-匹配！$i=0, j=3$，则 $x = 0 \times 4 - 3 = -3$。但 $x$ 应当是非负整数，而 $i=0$ 时 $x = -j$ 为负数，不合法。所以继续增大 $i$。
+$i=3$ 时命中 $j=3$，因此：
 
-| $i$ | $base^i \bmod 13$ | 在哈希表中？ |
-|:---:|:------------------:|:----------:|
-| $1$ | $3$ | ❌ |
-| $2$ | $9$ | ❌ |
+$$
+x = i \cdot t - j = 3 \times 4 - 3 = 9
+$$
 
-此时没有更多匹配。
-
-注意：BSGS 的标准实现中，我们预先特判了 $b = 1$ 返回 $0$（即 $x=0$ 的情况），然后从 $i=1$ 开始 Giant Step，这样 $x = it - j \ge t - j \ge 1$ 保证非负。但这里哈希表中 $j=3$ 给出的是 $x = it - 3$，对于 $i=1$ 需要 $cur = base^1 = 3$ 在哈希表中，而 $3$ 不在哈希表中。所以继续到 $i=2$，$cur = 9$ 也不在。于是认为 $i \le t = 4$ 内未匹配——说明当前块大小选择下需要继续枚举更大的 $i$？其实这里的 $p=13$ 很小，我们可以直接验证 $2^9 \equiv 5 \pmod{13}$，所以 $x=9$。对于 BSGS 算法，$t = \lceil \sqrt{p} \rceil = 4$，$t^2 = 16 > 13$，因此 $i$ 从 $1$ 到 $4$ 的枚举范围内一定覆盖了所有 $x \in [1, 13]$。在这个例子中 $x=9$ 对应的 $i = \lceil (x+1)/t \rceil = 3$，$j = it - x = 12 - 9 = 3$（即 $i=3, j=3$ 才是真正匹配。上半部分 baby step 中 $j=3$ 对应值 $1$，而 $base^3 \equiv 3^3 \equiv 27 \equiv 1 \pmod{13}$，所以 $i=3$ 时匹配成功，$x=3 \times 4 - 3 = 9$）。上表省略了 $i=3$ 的展示，实际应当继续。
+算法在 $i$ 递增时首次命中，得到最小非负解 $x=9$。验证：$2^9 = 512 \equiv 5 \pmod{13}$。这里 $i = \lceil x/t \rceil = \lceil 9/4 \rceil = 3$，与表示 $x = it - j$ 一致。
 
 ---
 
@@ -166,7 +163,7 @@ ll exbsgs(ll a, ll b, ll p) {
     }
 
     // 约简完毕，调用标准 BSGS
-    ll inv_coeff = inv_fermat(coeff, p); // 模 p 下的逆元（此时 gcd(coeff,p)=1）
+    ll inv_coeff = inv_exgcd(coeff, p); // 用 exgcd 求逆（p 不一定是素数，只需 gcd(coeff,p)=1）
     ll ans = bsgs(a, b * inv_coeff % p, p);
     return ans == -1 ? -1 : ans + k;
 }
@@ -179,7 +176,7 @@ ll exbsgs(ll a, ll b, ll p) {
 cout << bsgs(2, 5, 13) << endl;       // 9
 
 // 无解的情况
-cout << bsgs(2, 7, 6) << endl;        // -1（φ(6)=2 且 2 不是原根）
+cout << bsgs(4, 3, 7) << endl;        // -1（4 的幂模 7 只在 1、4、2 之间循环）
 ```
 
 ---

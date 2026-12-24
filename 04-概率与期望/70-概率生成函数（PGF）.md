@@ -181,11 +181,15 @@ PGF 和 OGF 在形式上完全一致，但解读不同：
 
 $$(1 + z)^n = \sum_{k=0}^n \binom{n}{k} z^k$$
 
-可以看作二项分布 $\text{Bin}(n, \frac{z}{1+z})$ 的 PGF 乘以 $(1+z)^n$。
+取 $p=\frac{1}{2}$，二项分布 $\text{Bin}(n,\frac{1}{2})$ 的 PGF 为 $G(z)=\left(\frac{1+z}{2}\right)^n$，因此
+
+$$(1+z)^n = 2^n G(z) = 2^n \sum_{k=0}^n \binom{n}{k}\left(\frac{1}{2}\right)^n z^k = \sum_{k=0}^n \binom{n}{k} z^k.$$
+
+也就是说，二项式系数 $\binom{n}{k}$ 正是 $2^n \cdot P(\text{Bin}(n,\frac{1}{2})=k)$。
 
 另一个重要的联系是：如果 $a_n$ 是某个组合对象的计数，且 $\sum a_n$ 有限，那么 $p_n = a_n / \sum a_n$ 就是一个概率分布。此时 PGF 就是归一化后的 OGF。
 
-### 4.3 谱定理
+### 4.3 矩提取与 OGF 的差异
 
 PGF 的一些性质在组合生成函数中没有对应。例如，PGF 的导数在 $z=1$ 处给出矩——生成函数没有这个性质（因为系数不是概率分布时，$A(1)$ 是总数而不是 1）。
 
@@ -200,31 +204,54 @@ PGF 的一些性质在组合生成函数中没有对应。例如，PGF 的导数
 
 ### 5.1 🏆 ARC154F - Dice
 
-**简要题意**：掷一个 $m$ 面的骰子，每次等概率掷出 $1$ 到 $m$ 的点数。求需要掷多少次才能使所有面都至少出现过一次？
+**简要题意**：掷一个 $N$ 面的公平骰子，每次等概率掷出 $1$ 到 $N$。不断投掷，直到所有 $N$ 个面都至少出现过一次。设总投掷次数为 $X$。对每个 $i=1,2,\dots,M$，求 $\mathbb{E}[X^i] \bmod 998244353$。约束 $1\le N,M\le 2\times 10^5$。
 
-这个问题是**优惠券收集问题 (Coupon Collector)**，但用 PGF 的角度能更深刻地理解其结构。
+这个问题是**优惠券收集问题 (Coupon Collector)**，但题目要求的不是单一的期望，而是前 $M$ 个幂矩；用 PGF 的角度可以系统地把它们求出来。
 
-设 $X$ 为收集所有 $m$ 种面所需的次数。$X$ 可以分解为：
+设 $X$ 为收集所有 $N$ 种面所需的次数。$X$ 可以分解为：
 
-$$X = X_1 + X_2 + \cdots + X_m$$
+$$X = X_1 + X_2 + \cdots + X_N$$
 
 其中 $X_1 = 1$，$X_k$ 是已经收集了 $k-1$ 种面后，收集第 $k$ 种新面所需的次数。
 
-$X_k$ 服从几何分布：$X_k - 1 \sim \text{Geom}(\frac{m-k+1}{m})$（成功概率为 $\frac{m-k+1}{m}$）。
+$X_k - 1$ 服从几何分布 $\text{Geom}(\frac{N-k+1}{N})$（成功概率为 $p_k=\frac{N-k+1}{N}$）。
 
 几何分布的 PGF：
 
-$$G_{X_k}(z) = \frac{\frac{m-k+1}{m} \cdot z}{1 - \frac{k-1}{m} \cdot z}$$
+$$G_{X_k}(z) = \frac{p_k z}{1 - (1-p_k)z} = \frac{\frac{N-k+1}{N} \cdot z}{1 - \frac{k-1}{N} \cdot z}$$
 
 由独立随机变量之和的性质：
 
-$$G_X(z) = \prod_{k=1}^m \frac{\frac{m-k+1}{m} \cdot z}{1 - \frac{k-1}{m} \cdot z}$$
+$$G_X(z) = \prod_{k=1}^N \frac{\frac{N-k+1}{N} \cdot z}{1 - \frac{k-1}{N} \cdot z}
+= \frac{A(z)}{B(z)},$$
 
-从这个 PGF 出发，可以推导 $X$ 的精确分布和矩。例如，期望：
+其中
 
-$$\mathbb{E}[X] = G'_X(1) = \sum_{k=1}^m \mathbb{E}[X_k] = \sum_{k=1}^m \frac{m}{m-k+1} = m \cdot H_m$$
+$$A(z) = \frac{N!}{N^N} z^N, \qquad B(z)=\prod_{j=1}^{N-1}\left(1-\frac{j}{N}z\right).$$
+
+例如，一阶矩：
+
+$$\mathbb{E}[X] = G'_X(1) = \sum_{k=1}^N \mathbb{E}[X_k] = \sum_{k=1}^N \frac{N}{N-k+1} = N \cdot H_N.$$
 
 这就是经典的优惠券收集问题期望。
+
+但题目要求所有 $i=1,\dots,M$ 的 $\mathbb{E}[X^i]$。关键是把幂矩与 $G_X(e^t)$ 的系数联系起来：
+
+$$M_X(t) = \mathbb{E}[e^{tX}] = G_X(e^t) = \sum_{i=0}^\infty \frac{\mathbb{E}[X^i]}{i!} t^i,$$
+
+所以 $\mathbb{E}[X^i] = i!\,[t^i]G_X(e^t)$。问题转化为把 $G_X(e^t)=A(e^t)/B(e^t)$ 展开到 $t^M$。
+
+对任意多项式 $C(y)=\sum_{j=0}^d c_j y^j$，有
+
+$$C(e^t)=\sum_{j=0}^d c_j e^{jt}=\sum_{i=0}^\infty \left(\sum_{j=0}^d c_j j^i\right)\frac{t^i}{i!}.$$
+
+因此只需对每个 $i=0,1,\dots,M$ 求出幂和 $S_i(C)=\sum_j c_j j^i$。为此构造有理函数
+
+$$R_C(u)=\sum_{j=0}^d \frac{c_j}{1-ju}=\sum_{i=0}^\infty S_i(C)u^i.$$
+
+用分治（乘积树）合并这些分数，可以在 $O(d\log^2 d)$ 时间内用 NTT 求出 $R_C(u)$ 的分子与分母；再把分母求逆并展开到 $u^M$，即可在 $O(M\log M)$ 时间内得到所有 $S_i(C)$。分别对 $A$、$B$ 执行后，将两个指数生成函数相除并乘以 $i!$，就得到每个 $\mathbb{E}[X^i]$。
+
+总时间复杂度为 $O(N\log^2 N+M\log M)$，可以承受 $N,M\le 2\times 10^5$。这也解释了题目为什么要求输出所有 $1\le i\le M$ 的幂矩——它们正是把 $G_X(e^t)$ 展开成幂级数后前 $M$ 个系数分别乘以 $i!$。
 
 ### 5.2 🏆 CF 891E - Lust
 
@@ -361,13 +388,14 @@ int main() {
 
 ## 7. 推荐练习题
 
-1. **AtCoder ARC154F - Dice**：利用 PGF 分析优惠券收集问题的分布。
+1. **AtCoder ARC154F - Dice**：利用 PGF/矩母函数求优惠券收集问题前 $M$ 个幂矩（$N,M\le 2\times 10^5$）。
    - 链接：https://atcoder.jp/contests/arc154/tasks/arc154_f
 
 2. **Codeforces 891E - Lust**：经典 PGF 应用题，期望与生成函数的结合。
    - 链接：https://codeforces.com/problemset/problem/891/E
 
-3. **Project Euler 323 - Bitwise-AND operations**：可以用 PGF 分析二进制随机过程。
+3. **Project Euler 323 - Bitwise-OR Operations on Random Integers**：不断生成 32 位无符号随机整数并按位或，求所有二进制位都变成 1 所需的期望步数；可以用期望线性性质或 PGF 分析。
+   - 链接：https://projecteuler.net/problem=323
 
 ---
 

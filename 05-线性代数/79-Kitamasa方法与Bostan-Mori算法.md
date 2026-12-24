@@ -118,48 +118,25 @@ $a_5 = \beta_0 a_0 + \beta_1 a_1 = 3 \times 0 + 5 \times 1 = 5$。完全正确�
 
 我们要算 $x^{10} \bmod P(x)$。先把 $n=10$ 写成二进制 $1010_2$。
 
-我们用倍增法：
+我们用倍增法，**从最高位到最低位**逐位处理 $n$ 的二进制位：每处理一位，先做 $R \gets R^2 \bmod P$；如果当前位是 $1$，再额外做 $R \gets R \cdot x \bmod P$，如果当前位是 $0$，就只平方、不乘 $x$。
 
-- 初始：$R = 1$（0 次多项式），对应 $n=0$ 的情况
-- 最低位是 $0$：$R \gets R^2 \bmod P = 1$，然后 $R \gets R \cdot x \bmod P = x$
-- 下一位是 $1$：$R \gets R^2 \bmod P = x^2 \bmod P = x+1$，然后 $R \gets R \cdot x \bmod P = x^2 + x \equiv (x+1) + x = 2x + 1$
-- 下一位是 $0$：$R \gets R^2 \bmod P = (2x+1)^2 = 4x^2+4x+1 \equiv 4(x+1)+4x+1 = 8x+5$，然后 $R \gets R \cdot x \bmod P = 8x^2+5x \equiv 8(x+1)+5x = 13x+8$
-- 最高位是 $1$：$R \gets R^2 \bmod P = (13x+8)^2 = 169x^2+208x+64 \equiv 169(x+1)+208x+64 = 377x+233$
+- 初始：$R = 1$（0 次多项式）
+- 最高位是 $1$：$R \gets R^2 \bmod P = 1$；该位为 1，再 $R \gets R \cdot x \bmod P = x$
+- 下一位是 $0$：$R \gets R^2 \bmod P = x^2 \bmod P = x+1$；该位为 0，不乘 $x$
+- 下一位是 $1$：$R \gets R^2 \bmod P = (x+1)^2 = x^2+2x+1 \equiv (x+1)+2x+1 = 3x+2$；该位为 1，再 $R \gets R \cdot x \bmod P = 3x^2+2x \equiv 3(x+1)+2x = 5x+3$
+- 最低位是 $0$：$R \gets R^2 \bmod P = (5x+3)^2 = 25x^2+30x+9 \equiv 25(x+1)+30x+9 = 55x+34$；该位为 0，不乘 $x$
 
-所以 $x^{10} \equiv 377x + 233 \pmod{P}$。
+所以 $x^{10} \equiv 55x + 34 \pmod{P}$。
 
-$a_{10} = 377 \cdot a_1 + 233 \cdot a_0 = 377 \times 1 + 233 \times 0 = 377$。
+$a_{10} = 55 \cdot a_1 + 34 \cdot a_0 = 55 \times 1 + 34 \times 0 = 55$。
 
-验证：Fibonacci 第 10 项（从 0 开始）$a_0=0, a_1=1, a_2=1, a_3=2, a_4=3, a_5=5, a_6=8, a_7=13, a_8=21, a_9=34, a_{10}=55$……
+验证：Fibonacci 第 10 项（从 0 开始）$a_0=0, a_1=1, a_2=1, a_3=2, a_4=3, a_5=5, a_6=8, a_7=13, a_8=21, a_9=34, a_{10}=55$，一致！
 
-等等，这里算出 377 不对！让我检查一下问题出在哪。
+这里有两个容易出错的地方：一是必须**从高位到低位**处理二进制位（从低位往高位乘出来的并不是 $x^n$）；二是只有当前位为 $1$ 时才乘 $x$，为 $0$ 时只做平方。
 
-❓ **Kitamasa 的 $n$ 应该从 $0$ 开始编号吗？**
+❓ **Kitamasa 的 $n$ 是从 0 开始编号吗？**
 
-问题在于：Kitamasa 方法要求 $a_0, a_1, \dots, a_{k-1}$ 是初始值系数，并且递推从 $n\ge k$ 开始。但 $x^n \bmod P(x)$ 的系数直接对应到 $a_n$。
-
-对于 Fibonacci 数列的标准定义 $F_0 = 0, F_1 = 1, F_n = F_{n-1} + F_{n-2}$（$n \ge 2$），$k=2$，$n=10$ 时 $F_{10} = 55$。
-
-检查我的手算过程……原来算错了系数。让我用正确的方法重算：
-
-$x^2 = x + 1$
-$x^{10} = (x^2)^5 = (x+1)^5$
-
-用二项式定理展开：
-$(x+1)^5 = x^5 + 5x^4 + 10x^3 + 10x^2 + 5x + 1$
-
-现在对 $P(x)=x^2-x-1$ 取模：
-$x^2 \equiv x+1$
-$x^3 \equiv (x+1)x = x^2+x \equiv (x+1)+x = 2x+1$
-$x^4 \equiv (2x+1)x = 2x^2+x \equiv 2(x+1)+x = 3x+2$
-$x^5 \equiv (3x+2)x = 3x^2+2x \equiv 3(x+1)+2x = 5x+3$
-
-代入：
-$$x^{10} \equiv (5x+3) + 5(3x+2) + 10(2x+1) + 10(x+1) + 5x + 1$$
-$$= (5+15+20+10+5)x + (3+10+10+10+1)$$
-$$= 55x + 34$$
-
-所以 $a_{10} = 55 \times 1 + 34 \times 0 = 55$。正确！
+是的。递推的初值必须理解为 $a_0, a_1, \dots, a_{k-1}$，$x^n \bmod P(x)$ 的系数直接对应 $a_n$，所以本题求 $F_{10}$ 就是计算 $x^{10} \bmod P(x)$ 再组合 $a_0, a_1$。如果题目按 $F_1 = F_2 = 1$ 编号，注意先平移下标（令 $a_n = F_{n+1}$，则 $a_0 = a_1 = 1$，$F_{10}$ 对应这里的 $a_9$）。
 
 ### 3.5 Bostan-Mori 算法
 
@@ -181,41 +158,42 @@ $$[x^k] \frac{P(x)}{Q(x)}$$
 
 Bostan-Mori 的算法极其简洁：通过巧妙的代数变换，把求第 $k$ 项的问题递归地缩小为求第 $\lfloor k/2 \rfloor$ 项的问题。
 
-令 $Q_\text{even}(x) = \frac{Q(x) + Q(-x)}{2}$（提取偶次项系数），$Q_\text{odd}(x) = \frac{Q(x) - Q(-x)}{2}$（提取奇次项系数）。
+记 $U(x) = P(x)Q(-x)$，$V(x) = Q(x)Q(-x)$。因为 $V(-x) = Q(-x)Q(x) = V(x)$，所以 $V(x)$ 是偶函数，只含 $x$ 的偶次项，可以写成 $V(x) = V_\text{even}(x^2)$（$V_\text{even}(y)$ 收集 $V$ 的偶次项系数）。同样把 $U(x)$ 按奇偶次项拆成：
 
-类似地定义 $P_\text{even}, P_\text{odd}$。
+$$
+U(x) = U_\text{even}(x^2) + x \cdot U_\text{odd}(x^2)
+$$
 
-那么主要递归公式是：
+其中 $U_\text{even}(y)$、$U_\text{odd}(y)$ 分别收集 $U$ 的偶次项系数和奇次项系数。那么主要递归公式是：
 
 如果 $k$ 是偶数：
-$$\text{solve}(P, Q, k) = \text{solve}(P_\text{even}, Q_\text{even}^2 - Q_\text{odd}^2 \cdot x^2, \; k/2)$$
+$$\text{solve}(P, Q, k) = \text{solve}(U_\text{even}, V_\text{even}, \; k/2)$$
 
 如果 $k$ 是奇数：
-$$\text{solve}(P, Q, k) = \text{solve}(P_\text{odd}, Q_\text{even}^2 - Q_\text{odd}^2 \cdot x^2, \; (k-1)/2)$$
+$$\text{solve}(P, Q, k) = \text{solve}(U_\text{odd}, V_\text{even}, \; (k-1)/2)$$
 
 这个递归的深度是 $O(\log k)$，每层需要做 $O(d \log d)$ 的多项式乘法（用 FFT/NTT），总复杂度 $O(d \log d \log k)$。
 
 ❓ **这个递归公式是怎么来的？**
 
-回忆生成函数 $G(x) = \sum_{n\ge 0} a_n x^n = P(x)/Q(x)$。如果把 $G(x)$ 拆成奇偶部分：
+回忆生成函数 $G(x) = \sum_{n\ge 0} a_n x^n = P(x)/Q(x)$。把分子分母同乘 $Q(-x)$，让分母变成偶函数：
 
-$$G(x) = \sum_{n\ge 0} a_{2n} x^{2n} + \sum_{n\ge 0} a_{2n+1} x^{2n+1}$$
+$$
+G(x) = \frac{P(x)}{Q(x)} = \frac{P(x)Q(-x)}{Q(x)Q(-x)} = \frac{U(x)}{V(x)}
+$$
 
-那么 $G(x) + G(-x) = 2\sum_{n\ge 0} a_{2n} x^{2n}$，$G(x) - G(-x) = 2\sum_{n\ge 0} a_{2n+1} x^{2n+1}$。
+由于 $V(x) = V_\text{even}(x^2)$ 只含偶次项，再代入 $U(x) = U_\text{even}(x^2) + x \cdot U_\text{odd}(x^2)$：
 
-代入 $G(x) = P(x)/Q(x)$：
+$$
+G(x) = \frac{U_\text{even}(x^2)}{V_\text{even}(x^2)} + x \cdot \frac{U_\text{odd}(x^2)}{V_\text{even}(x^2)}
+$$
 
-$$\frac{P(x)}{Q(x)} + \frac{P(-x)}{Q(-x)} = \frac{P(x)Q(-x) + P(-x)Q(x)}{Q(x)Q(-x)} = 2\sum a_{2n} x^{2n}$$
+令 $y = x^2$，第一项只含 $x$ 的偶次项，第二项只含 $x$ 的奇次项：
 
-令 $U(x) = P(x)Q(-x) + P(-x)Q(x)$，$V(x) = Q(x)Q(-x)$。
+- 偶次项来自 $\dfrac{U_\text{even}(y)}{V_\text{even}(y)}$，所以当 $k$ 为偶数时，$[x^k]G(x) = [y^{k/2}]\dfrac{U_\text{even}(y)}{V_\text{even}(y)}$；
+- 奇次项来自 $x \cdot \dfrac{U_\text{odd}(y)}{V_\text{even}(y)}$，所以当 $k$ 为奇数时，$[x^k]G(x) = [y^{(k-1)/2}]\dfrac{U_\text{odd}(y)}{V_\text{even}(y)}$。
 
-而 $V(x)$ 一定是偶函数（因为 $V(-x) = Q(-x)Q(x) = V(x)$），所以 $V(x)$ 中只含 $x$ 的偶次项。
-
-于是我们可以令 $x^2 = y$，得到：
-
-$$\frac{U(x)}{V(x)} = 2\sum a_{2n} x^{2n} = 2\sum a_{2n} y^n$$
-
-然后提取 $y^{k}$ 的系数（对应原序列的第 $2k$ 项）即可。
+这就得到了上面的递归公式。每层递归后分母次数不变（$\deg V_\text{even} = \deg Q$），而 $k$ 减半，因此递归深度为 $O(\log k)$。
 
 **算法过程（手算小例子）**：
 
@@ -227,12 +205,15 @@ $$\frac{U(x)}{V(x)} = 2\sum a_{2n} x^{2n} = 2\sum a_{2n} y^n$$
 
 **第 1 层**：$k=5$ 是奇数。
 
-$$P_\text{odd} = x, \quad U(x) = P(x)Q(-x) + P(-x)Q(x) = x(1+x-x^2) + (-x)(1-x-x^2)$$
-$$= x + x^2 - x^3 - x + x^2 + x^3 = 2x^2$$
+$$
+U(x) = P(x)Q(-x) = x(1 + x - x^2) = x + x^2 - x^3
+$$
 
-$$V(x) = Q(x)Q(-x) = (1-x-x^2)(1+x-x^2)$$
+$$
+V(x) = Q(x)Q(-x) = (1-x-x^2)(1+x-x^2)
+$$
 
-计算乘积：$(1-x-x^2)(1+x-x^2)$
+计算乘积 $(1-x-x^2)(1+x-x^2)$：
 
 先算 $1 \cdot (1+x-x^2) = 1 + x - x^2$
 再算 $-x \cdot (1+x-x^2) = -x - x^2 + x^3$
@@ -242,20 +223,31 @@ $$V(x) = Q(x)Q(-x) = (1-x-x^2)(1+x-x^2)$$
 $= 1 + 0x + (-1-1-1)x^2 + (1-1)x^3 + x^4$
 $= 1 - 3x^2 + x^4$
 
-所以新的 $P(x) = U(x) / x = 2x$（因为奇数情况，$U(x)$ 的奇次项系数就是答案），新的 $Q(y) = 1 - 3y + y^2$（令 $y=x^2$）。
+令 $y = x^2$：$V_\text{even}(y) = 1 - 3y + y^2$。$U(x)$ 的奇次项是 $x - x^3$，所以 $U_\text{odd}(y) = 1 - y$。
 
-但我们需要小心处理。标准递归中，奇数情况 $P$ 要用 $P_\text{odd}$，$Q$ 用 $Q_\text{even}^2 - Q_\text{odd}^2 \cdot x^2$。
+因为 $k$ 是奇数，取奇部：新的 $P(y) = 1 - y$，新的 $Q(y) = 1 - 3y + y^2$，$k \gets (5-1)/2 = 2$。问题化为求
 
-继续算：
-$Q_\text{even}(x) = 1 - x^2$（$Q(x)$ 的偶次项），$Q_\text{odd}(x) = -x$（奇次项）。
+$$
+[y^2] \frac{1 - y}{1 - 3y + y^2}
+$$
 
-$Q_\text{even}^2 - Q_\text{odd}^2 \cdot x^2 = (1-x^2)^2 - (-x)^2 \cdot x^2 = 1 - 2x^2 + x^4 - x^4 = 1 - 2x^2$
+先展开分母 $\frac{1}{1-3y+y^2}$：其系数满足 $b_n = 3b_{n-1} - b_{n-2}$，$b_0 = 1$，$b_1 = 3$，$b_2 = 3 \times 3 - 1 = 8$，即
 
-$P_\text{odd} = x$
+$$
+\frac{1}{1-3y+y^2} = 1 + 3y + 8y^2 + \cdots
+$$
 
-令 $y = x^2$，我们需要求 $[y^{(5-1)/2}] = [y^2] \frac{x}{1-2y}$ ……
+所以
 
-这个手算过程有点繁琐。实际上，我们不需要每次都手动做。Bostan-Mori 的美妙之处在于**代码极短**（10 行左右），而且可以用 NTT 做多项式乘法达到最优复杂度。
+$$
+\frac{1-y}{1-3y+y^2} = (1-y)(1 + 3y + 8y^2 + \cdots) = 1 + 2y + 5y^2 + \cdots
+$$
+
+因此 $[y^2]\frac{1-y}{1-3y+y^2} = 5$，即 $[x^5]\frac{x}{1-x-x^2} = 5$，与 $F_5 = 5$ 一致。
+
+（继续按算法递归也能得到同一结果：$k=2$ 时取偶部得 $P=1-2z$、$Q=1-7z+z^2$、$k=1$；再取奇部得 $P=5-2w$、$Q=1-47w+w^2$、$k=0$，最后返回 $P[0]/Q[0] = 5$。）
+
+逐层手算比较繁琐，实际写代码时让循环自动完成即可。Bostan-Mori 的美妙之处在于**代码极短**（10 行左右），而且可以用 NTT 做多项式乘法达到最优复杂度。
 
 ❓ **Kitamasa 和 Bostan-Mori 的区别是什么？**
 
@@ -355,11 +347,11 @@ ll kitamasa(const poly &a, const poly &c, ll n) {
     int k = (int)c.size() - 1;
     if (n < k) return a[n] % MOD;
 
-    // 特征多项式 P(x) = x^k - c[1]x^{k-1} - ... - c[k]
+    // 特征多项式 P(x) = x^k - c[1]x^{k-1} - ... - c[k]（首一，按升幂存储）
     poly p(k + 1, 0);
-    p[0] = 1;
+    p[k] = 1;
     for (int i = 1; i <= k; i++) {
-        p[i] = (-c[i] % MOD + MOD) % MOD;
+        p[k - i] = (-c[i] % MOD + MOD) % MOD;
     }
 
     // 计算 x^n mod p(x)
@@ -407,6 +399,12 @@ using poly = std::vector<ll>;
 
 const ll MOD = 1'000'000'007;
 
+ll mod_pow(ll a, ll e) {
+    ll r = 1;
+    while (e) { if (e & 1) r = r * a % MOD; a = a * a % MOD; e >>= 1; }
+    return r;
+}
+
 // 朴素多项式乘法
 poly mul(const poly &a, const poly &b) {
     poly res(a.size() + b.size() - 1, 0);
@@ -449,28 +447,23 @@ poly mod(poly a, poly b) {
 ll bostan_mori(poly P, poly Q, ll k) {
     while (k) {
         poly Q_minus = Q;
-        for (int i = 1; i < (int)Q.size(); i+=2)
-            Q_minus[i] = (-Q_minus[i] % MOD + MOD) % MOD;
+        for (int i = 1; i < (int)Q_minus.size(); i += 2)
+            Q_minus[i] = (MOD - Q_minus[i]) % MOD;  // Q(-x)
 
+        // U(x) = P(x)Q(-x)，V(x) = Q(x)Q(-x)（V 只含偶次项）
         auto U = mul(P, Q_minus);
-        // V(x) = Q(x) * Q(-x)
         auto V = mul(Q, Q_minus);
 
-        if (k & 1) {
-            // 取 U 的奇次项
-            for (int i = 0; i < (int)U.size(); i++)
-                P[i/2] = (i & 1) ? U[i] : 0;
-        } else {
-            // 取 U 的偶次项
-            for (int i = 0; i < (int)U.size(); i++)
-                P[i/2] = (i % 2 == 0) ? U[i] : 0;
-        }
-        P.resize((U.size()+1)/2);
-
-        // V 只取偶次项
-        for (int i = 0; i < (int)V.size(); i+=2)
-            Q[i/2] = V[i];
-        Q.resize((V.size()+1)/2);
+        // k 为奇数取 U 的奇次项，为偶数取 U 的偶次项；V 恒取偶次项
+        int par = (int)(k & 1);
+        poly nP, nQ;
+        for (int i = par; i < (int)U.size(); i += 2)
+            nP.push_back(U[i]);
+        for (int i = 0; i < (int)V.size(); i += 2)
+            nQ.push_back(V[i]);
+        if (nP.empty()) nP.push_back(0);  // P 恒为 0 时的退化情况
+        P.swap(nP);
+        Q.swap(nQ);
 
         k >>= 1;
     }

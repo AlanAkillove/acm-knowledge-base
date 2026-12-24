@@ -74,16 +74,15 @@ $$\mathbb{E}[\max(S)] = \sum_{\emptyset \neq T \subseteq S} (-1)^{|T|-1} \cdot \
 
 $$\mathbb{E}[\max(S)] = \sum_{k=1}^n \binom{n}{k} (-1)^{k-1} \cdot \frac{n}{k}$$
 
-这个和等于 $n \cdot H_n$（这是一个已知的组合恒等式）。对于 $n=5$：
+这个和等于 $n \cdot H_n$（可由积分恒等式 $\sum_{k=1}^n \binom{n}{k}\frac{(-1)^{k-1}}{k} = \int_0^1 \frac{1-(1-x)^n}{x}\,dx = H_n$ 得到）。例如 $n=5$ 时：
 
 $$\begin{aligned}
-\mathbb{E}[\max] &= 5\left(1 - \frac{1}{2} + \frac{1}{3} - \frac{1}{4} + \frac{1}{5}\right) \\
-&= 5 \cdot \frac{47}{60} \approx 3.917
+\mathbb{E}[\max] &= \sum_{k=1}^5 \binom{5}{k}(-1)^{k-1}\frac{5}{k} \\
+&= 5\left(5 - \frac{10}{2} + \frac{10}{3} - \frac{5}{4} + \frac{1}{5}\right) \\
+&= 5 \cdot \frac{137}{60} = \frac{137}{12} \approx 11.417.
 \end{aligned}$$
 
-而 $5H_5 = 5 \times (1 + \frac{1}{2} + \frac{1}{3} + \frac{1}{4} + \frac{1}{5}) = 5 \times \frac{137}{60} \approx 11.417$。
-
-期望最大（收集全套）比期望最小（收集任意一种）要慢得多——这就是优惠券收集问题"越到后面越难收集"的本质。
+这与直接套用 $5H_5 = 5 \times (1 + \frac{1}{2} + \frac{1}{3} + \frac{1}{4} + \frac{1}{5})$ 的结果一致。收集全套的期望远大于第一次收集到任意一种券的期望 $1$——这就是优惠券收集问题“越到后面越难收集”的本质。
 
 ❓ **为什么优惠券收集问题的最小值期望是 $n/|T|$？**
 
@@ -354,13 +353,13 @@ int main() {
 
 ### 5.1 题目描述
 
-有 $n$ 种物品，每次随机获得一种，获得第 $i$ 种的概率为 $\frac{p_i}{m}$（$m = \sum p_i$）。求获得**恰好 $k$ 种不同物品**的期望次数。
+有 $n$ 种物品，每次随机获得一种，获得第 $i$ 种的概率为 $\frac{p_i}{m}$（$m = \sum p_i$）。求收集到任意 $k$ 种不同物品的期望次数。
 
 ### 5.2 思路分析
 
 这是一个 k-th Min-Max 容斥的经典应用。
 
-设 $X_i$ 为第 $i$ 种物品首次出现的时刻。我们要求的是第 $(n-k+1)$ 大的 $X_i$——即所有 $n$ 种物品中，第 $n-k+1$ 个出现的物品的时刻（因为"收集到 $k$ 种不同物品"等价于第 $n-k+1$ 个物品出现）。
+设 $X_i$ 为第 $i$ 种物品首次出现的时刻。我们要求的是第 $(n-k+1)$ 大的 $X_i$——它等于**第 $k$ 种新物品首次出现的时刻**，即首次出现时间按降序排列时排在第 $n-k+1$ 大的那个（例如 $n=5,k=2$ 时求的是第 2 个新物品出现的时刻，它在首次出现时间中排第 4 大）。
 
 利用 k-th Min-Max 容斥：
 
@@ -372,58 +371,79 @@ $$\mathbb{E}[\max_{n-k+1}(S)] = \sum_{\emptyset \neq T \subseteq S} (-1)^{|T|-(n
 
 $$\mathbb{E}[\max_K(S)] = \sum_{\emptyset \neq T} (-1)^{|T|-K} \binom{|T|-1}{K-1} \cdot \frac{m}{\sum_{i \in T} p_i}$$
 
-当 $n$ 较大（如 $n=1000$）且 $k$ 较小（如 $k=10000$）时，不能直接枚举子集。需要使用 DP 来统计每个 $\sum p_i$ 对应的系数之和。
+原题约束为 $1\le n\le 1000$，$1\le k\le n$，$n-k\le 10$，$1\le p_i\le m$，$\sum p_i=m\le 10^4$，答案对 $998244353$ 取模。由于 $K=n-k+1\le 11$，子集枚举仍然不可行，但 $K$ 和 $m$ 都很小，可以按子集大小和 $p$ 之和做 DP。
 
-设计 DP：$dp[j][s]$ 表示考虑了前 $i$ 个物品，选了 $j$ 个，总 $p$ 和为 $s$ 的方案数（带符号）。
+目标中每个非空子集 $T$ 的系数为
 
-由于 $k$ 可能较大（$k \le 10000$），但 $p_i \le 10^4$，总 $m$ 可能达到 $10^4 \times 1000 = 10^7$，不能直接开数组。
+$$w_K(T)=(-1)^{|T|-K}\binom{|T|-1}{K-1}.$$
 
-P4707 的核心技巧是利用生成函数和容斥系数的组合意义，将 DP 维度压缩到 $O(nk)$。具体实现较为复杂，这里给出简化的代码框架。
+为了在逐个加入物品时更新它，对 $t\ge 1$ 定义
 
-### 5.3 代码框架
+$$W_t(T)=(-1)^{|T|-t}\binom{|T|-1}{t-1}.$$
+
+由 Pascal 恒等式 $\binom{j}{t-1}=\binom{j-1}{t-1}+\binom{j-1}{t-2}$，向非空集合 $T$ 中加入新物品 $x$ 时有
+
+$$W_1(T\cup\{x\})=-W_1(T),$$
+
+$$W_t(T\cup\{x\})=W_{t-1}(T)-W_t(T),\quad t\ge 2.$$
+
+（空集加入 $x$ 后得到单元素集合，直接贡献 $W_1(\{x\})=1$，其余 $W_t$ 为 $0$。）
+
+设 $dp[t][s]$ 表示当前考虑过的物品中，所有满足 $\sum p_i=s$ 的非空子集 $T$ 的 $W_t(T)$ 之和（$1\le t\le K$，$0\le s\le m$）。逐个物品按上式转移即可，最终 $dp[K][s]$ 就是所有 $\sum p_i=s$ 的非空子集的 $w_K$ 之和。答案为
+
+$$\mathbb{E}[\max_K(S)] = m\sum_{s=1}^m \frac{dp[K][s]}{s} \pmod{998244353}.$$
+
+总复杂度 $O(nKm)=O(n(n-k+1)m)$，空间 $O(Km)$，可以接受 $n\le 1000$、$K\le 11$、$m\le 10^4$ 的约束。
+
+### 5.3 代码实现
 
 ```cpp
 #include <bits/stdc++.h>
-using ll = long long;
+using namespace std;
 const int MOD = 998244353;
 
-// P4707 核心 DP（简化版，仅展示思路）
-// 完整实现需要模意义下的组合数和细致的状态转移
-
-ll mod_pow(ll a, ll b, ll mod) {
-    ll res = 1;
-    while (b) {
-        if (b & 1) res = res * a % mod;
-        a = a * a % mod;
-        b >>= 1;
-    }
-    return res;
-}
-
-// 主函数框架
 int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, k, m;
-    std::cin >> n >> k >> m;
-    
-    std::vector<int> p(n);
-    for (int i = 0; i < n; ++i) {
-        std::cin >> p[i];
-    }
-    
-    // k-th Min-Max 容斥
-    // 目标是求第 (n-k+1) 大的期望
-    // 公式: E[max_K] = sum_{T} (-1)^{|T|-K} * C(|T|-1, K-1) * m / sum(p in T)
+    cin >> n >> k >> m;
+    vector<int> p(n);
+    for (int &x : p) cin >> x;
+
     int K = n - k + 1;
-    
-    // DP: dp[cnt][sum] = sum of (-1)^{cnt} 对所有大小为 cnt 且 p 和为 sum 的子集
-    // 用于后续计算
-    // 注意这里仅为框架，P4707 需要用更精妙的 DP 来降维
-    
-    // 完整实现需要结合组合数和模逆元
-    // 这里省略了具体的 DP 降维实现
-    
-    std::cout << "实现细节请参考洛谷 P4707 题解" << std::endl;
-    
+    int W = m + 1;
+    // dp[t][s] = sum of W_t(T) over nonempty T with sum p_i = s
+    vector<int> dp((K + 1) * W, 0);
+    auto at = [&](int t, int s) -> int& { return dp[t * W + s]; };
+
+    for (int x : p) {
+        // Add x to every previously formed nonempty subset:
+        // W_1' = -W_1, W_t' = W_{t-1} - W_t (t >= 2)
+        for (int s = m; s >= x; --s) {
+            for (int t = K; t >= 1; --t) {
+                int v = at(t, s) + at(t - 1, s - x) - at(t, s - x);
+                if (v < 0) v += MOD;
+                if (v >= MOD) v -= MOD;
+                at(t, s) = v;
+            }
+        }
+        // Singleton subset {x}: W_1 = 1
+        at(1, x)++;
+        if (at(1, x) >= MOD) at(1, x) -= MOD;
+    }
+
+    vector<int> inv(m + 1, 1);
+    for (int i = 2; i <= m; ++i) {
+        inv[i] = MOD - (long long)(MOD / i) * inv[MOD % i] % MOD;
+    }
+
+    long long ans = 0;
+    for (int s = 1; s <= m; ++s) {
+        ans = (ans + (long long)at(K, s) * inv[s]) % MOD;
+    }
+    ans = ans * m % MOD;
+    cout << ans << '\n';
     return 0;
 }
 ```

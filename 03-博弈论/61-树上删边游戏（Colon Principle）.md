@@ -299,54 +299,134 @@ int main() {
 
 ### 案例 2：POJ 3710
 
-**问题**（POJ 3710 - "Christmas Game"）：给定若干棵树（可能带环），在树上玩删边游戏。多棵树意味着多个子游戏——整体 SG 值为各棵树 SG 值的异或。
+**问题**（POJ 3710 - Christmas Game）：输入包含多组测试数据，读到文件结束。每组数据先给出一个整数 $T$，表示本组有 $T$ 棵“树”；接下来对每棵树读入节点数 $n$、边数 $m$ 和 $m$ 条无向边，根为节点 1。图保证每个环与树只有一个公共点且环之间不共用边，但可能存在长度为 2 的环（两条重边）。两人轮流删边，删去一条边后，与根节点 1 不连通的部分全部被移除，不能操作者输。对每组数据，先手胜输出 `Sally`，否则输出 `Harry`。
 
-需要用到 Fusion Principle 处理环，再用 Colon Principle 计算每棵树的 SG 值。
+**分析**：
+处理环的标准做法是 Fusion Principle：把每个环缩成一个点，奇环再等效增加一条边（贡献 1），偶环贡献 0。实现上不必逐个枚举环：用 Tarjan 算法求出无向图中的所有桥，删去桥后每个边双连通分量就是需要缩在一起的部分。一个分量若包含奇数条内部边，它对 SG 的贡献为 1；包含偶数条内部边则贡献为 0。随后把每个分量缩成一个点、桥作为树边，原图就变成一棵树；在缩点后的树上套用 Colon Principle：
+$$SG(u)=\text{weight}(u)\oplus\bigoplus_{v\in child(u)}(SG(v)+1).$$
+求桥时必须用边编号跳过父边，而不能只按“顶点等于父节点”跳过，否则长度为 2 的重边会被误判成桥。若一个输入子图不连通，则把每个连通块视为独立的树分别计算 SG，再异或起来。
 
 ```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
-const int MAXN = 105;
-vector<int> g[MAXN];
-int vis[MAXN], depth[MAXN];
-int sg[MAXN];
+struct GraphSolver {
+    int n, m, timer = 0;
+    vector<int> U, V;
+    vector<vector<pair<int, int>>> adj;
+    vector<int> tin, low;
+    vector<char> isBridge;
 
-// 使用 DFS 处理环（Fusion Principle）
-int dfs(int u, int p, int d) {
-    vis[u] = 1;
-    depth[u] = d;
-    int res = 0;
-    for (int v : g[u]) {
-        if (v == p) continue;
-        if (!vis[v]) {
-            res ^= (dfs(v, u, d + 1) + 1);
-        } else if (depth[v] < depth[u]) {
-            // 发现环：v 是 u 的祖先
-            int len = depth[u] - depth[v] + 1;
-            if (len % 2 == 1) {
-                // 奇环 → 等效为一条边
-                // 奇环化简为边意味着返回 1
-                // 在 Colon Principle 中，(sg+1) 中 sg=0 时得 1
-                // 这就是奇环被化简为一条边的效果
-                // 但需要合并到异或结果中
-                // 由于奇环化简为边后 SG=1（一条边）
-                // 与异或运算的交互方式是对环内节点做处理
-                // 对于奇环，环等效于一条边：但这条边已经被计入 depth 关系
-                res ^= 1;  // 奇环贡献
+    void dfsBridge(int u, int parentEdge) {
+        tin[u] = low[u] = ++timer;
+        for (auto [v, id] : adj[u]) {
+            if (id == parentEdge) continue;  // 只跳过父边，重边仍会访问
+            if (!tin[v]) {
+                dfsBridge(v, id);
+                low[u] = min(low[u], low[v]);
+                if (low[v] > tin[u]) isBridge[id] = true;
+            } else {
+                low[u] = min(low[u], tin[v]);
             }
-            // 偶环 → 等效为一个点（无贡献）
         }
     }
-    return sg[u] = res;
+
+    int solve(int N, int M, const vector<pair<int, int>>& edges) {
+        n = N; m = M;
+        U.resize(m); V.resize(m);
+        adj.assign(n + 1, {});
+        for (int i = 0; i < m; i++) {
+            auto [u, v] = edges[i];
+            U[i] = u; V[i] = v;
+            adj[u].push_back({v, i});
+            adj[v].push_back({u, i});
+        }
+
+        tin.assign(n + 1, 0);
+        low.assign(n + 1, 0);
+        isBridge.assign(m, false);
+        timer = 0;
+        for (int i = 1; i <= n; i++) {
+            if (!tin[i]) dfsBridge(i, -1);
+        }
+
+        // 删去所有桥后，给每个边双连通分量编号
+        vector<int> comp(n + 1, -1);
+        int comps = 0;
+        for (int s = 1; s <= n; s++) {
+            if (comp[s] != -1) continue;
+            queue<int> q;
+            comp[s] = comps;
+            q.push(s);
+            while (!q.empty()) {
+                int u = q.front(); q.pop();
+                for (auto [v, id] : adj[u]) {
+                    if (isBridge[id] || comp[v] != -1) continue;
+                    comp[v] = comps;
+                    q.push(v);
+                }
+            }
+            comps++;
+        }
+
+        // 奇边数分量等价于多挂一条边，贡献 1；偶边数分量贡献 0
+        vector<int> weight(comps, 0);
+        for (int i = 0; i < m; i++) {
+            if (!isBridge[i]) weight[comp[U[i]]] ^= 1;
+        }
+
+        // 桥边连接各分量，得到一棵树（若原图不连通则是森林）
+        vector<vector<int>> tree(comps);
+        for (int i = 0; i < m; i++) {
+            if (!isBridge[i]) continue;
+            int a = comp[U[i]], b = comp[V[i]];
+            tree[a].push_back(b);
+            tree[b].push_back(a);
+        }
+
+        vector<char> used(comps, false);
+        function<int(int, int)> dfsTree = [&](int u, int parent) -> int {
+            used[u] = true;
+            int sg = weight[u];
+            for (int v : tree[u]) {
+                if (v == parent) continue;
+                sg ^= (dfsTree(v, u) + 1);
+            }
+            return sg;
+        };
+
+        int total = 0;
+        for (int c = 0; c < comps; c++) {
+            if (!used[c]) total ^= dfsTree(c, -1);
+        }
+        return total;
+    }
+};
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int T;  // 每组数据包含的树的数量
+    while (cin >> T) {
+        int answer = 0;
+        while (T--) {
+            int n, m;
+            cin >> n >> m;
+            vector<pair<int, int>> edges(m);
+            for (auto &[u, v] : edges) cin >> u >> v;
+            GraphSolver solver;
+            answer ^= solver.solve(n, m, edges);
+        }
+        cout << (answer ? "Sally" : "Harry") << '\n';
+    }
+    return 0;
 }
 ```
 
-> ❓ 代码中的奇环处理为什么是 `res ^= 1`？
+> ❓ 代码中的“奇边数分量贡献 1”是怎么来的？
 >
-> 这是将 Fusion Principle 与 Colon Principle 结合的实现。对于奇环，化简为一条边，SG 值为 1。当 DFS 遍历到环时，我们将这个 1 异或到结果中。
->
-> 但注意，这个实现是简化版。完整的 POJ 3710 还需要处理多个环重叠等复杂情况，需要更细致的标记和递归处理。建议在理解原理的基础上参考网上完整的题解实现。
+> 这就是 Fusion Principle 与 Colon Principle 的结合：删去桥后，每个边双连通分量内部的环全部缩成一个点。分量内有奇数条边时，融合后等效于在该点挂一条额外的边，对 SG 贡献 1；偶数条边时等效于普通点，贡献 0。缩点后的图是树（或森林），直接按 Colon Principle 做一次 DFS 即可。复杂度为 $O(n+m)$。
 
 ### 空间优化与模板
 

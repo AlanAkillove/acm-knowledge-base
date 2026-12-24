@@ -102,8 +102,10 @@ b = 1            // 最近一次修正的 Delta
 for i from 0 to N-1:
     // 用当前 C 预测 a_i
     d = a_i + Σ_{j=1}^{L} C[j] * a_{i-j}
-    if |d| < eps: continue   // 预测正确
-    
+    if |d| < eps:   // 预测正确
+        m = m + 1
+        continue
+
     // 预测失败，需要修正
     T = C
     // 新的 C = 旧的 C - (d/b) * x^m * B
@@ -139,38 +141,29 @@ $C = C - (d/b) \cdot \text{shift}(B, m) = [1] - 1 \cdot \text{shift}([1], 1) = [
 更新：$L = i+1-L = 1$，$B = T = [1]$，$b = d = 1$，$m = 1$。
 
 **i=1, a[1]=1**：
-$d = a_1 + C[1] \cdot a_0 = 1 + (-1) \times 1 = 0$。正确，无事发生。
+$d = a_1 + C[1] \cdot a_0 = 1 + (-1) \times 1 = 0$。预测正确。
+按伪码：$m \gets m + 1 = 2$，$C$ 不变。
 
 **i=2, a[2]=2**：
 $d = a_2 + C[1]a_1 = 2 + (-1) \times 1 = 1$。失败！
 
 $T = C = [1, -1]$
-$C = C - (1/1) \cdot \text{shift}(B, m) = [1, -1] - \text{shift}([1], 1) = [1, -1] - [0, 1] = [1, -2]$
+$C = C - (1/1) \cdot \text{shift}(B, m) = [1, -1] - \text{shift}([1], 2) = [1, -1] - [0, 0, 1] = [1, -1, -1]$
+（注意这里 $m = 2$：在 $i=1$ 预测正确时 $m$ 已经加了 1，所以修正项偏移 2 位。）
 
 检查 $2L \le i$：$2 \times 1 \le 2$ 成立。
 更新：$L = i+1-L = 2+1-1=2$，$B = T = [1, -1]$，$b = d = 1$，$m = 1$。
 
-$C = [1, -2]$ 对应递推：$a_i = -(-2)a_{i-1} = 2a_{i-1}$？这不对，Fibonacci 是 $a_i = a_{i-1} + a_{i-2}$。
-
-因为 $C$ 长度不够。继续往下跑。
+$C = [1, -1, -1]$ 对应递推：$a_i = -(-1)a_{i-1} - (-1)a_{i-2} = a_{i-1} + a_{i-2}$。已经正确！
 
 **i=3, a[3]=3**：
-$d = a_3 + C[1]a_2 + C[2]a_1 = 3 + (-2) \times 2 + 0 \times 1 = 3 - 4 = -1$。失败！
-
-$T = C = [1, -2]$
-$C = C - (d/b) \cdot \text{shift}(B, m) = [1, -2] - (-1/1) \cdot \text{shift}([1, -1], 1)$
-$\text{shift}([1, -1], 1) = [0, 1, -1]$
-$C = [1, -2] - (-1)[0, 1, -1] = [1, -2] + [0, 1, -1] = [1, -1, -1]$
-
-检查 $2L \le i$：$2 \times 2 \le 3$ 不成立。
-$m = m + 1 = 2$。
-$C = [1, -1, -1]$ 对应 $a_i = -(-1)a_{i-1} - (-1)a_{i-2} = a_{i-1} + a_{i-2}$。正确！
+$d = a_3 + C[1]a_2 + C[2]a_1 = 3 + (-1) \cdot 2 + (-1) \cdot 1 = 0$。正确，$m \gets 2$。
 
 **i=4, a[4]=5**：
-$d = a_4 + C[1]a_3 + C[2]a_2 = 5 + (-1)\cdot3 + (-1)\cdot2 = 5 - 3 - 2 = 0$。正确。
+$d = a_4 + C[1]a_3 + C[2]a_2 = 5 + (-1)\cdot3 + (-1)\cdot2 = 5 - 3 - 2 = 0$。正确，$m \gets 3$。
 
 **i=5, a[5]=8**：
-$d = a_5 + C[1]a_4 + C[2]a_3 = 8 + (-1)\cdot5 + (-1)\cdot3 = 8 - 5 - 3 = 0$。正确。
+$d = a_5 + C[1]a_4 + C[2]a_3 = 8 + (-1)\cdot5 + (-1)\cdot3 = 8 - 5 - 3 = 0$。正确，$m \gets 4$。
 
 最终 $C = [1, -1, -1]$，即 $a_i = a_{i-1} + a_{i-2}$。
 
@@ -197,10 +190,21 @@ BM 在竞赛中最常见的用法是：
 
 ```cpp
 #include <bits/stdc++.h>
+using namespace std;
 using ll = long long;
 using poly = vector<ll>;
 
 const ll MOD = 1'000'000'007;
+
+ll mod_pow(ll a, ll e) {
+    ll r = 1;
+    while (e) {
+        if (e & 1) r = r * a % MOD;
+        a = a * a % MOD;
+        e >>= 1;
+    }
+    return r;
+}
 
 // Berlekamp-Massey 算法，输入数列 a[0..N-1]，输出最短递推多项式 C
 // 数列满足: a[i] = -Σ C[j] * a[i-j] for j=1..k, 其中 C[0]=1
@@ -241,18 +245,47 @@ poly berlekamp_massey(const poly &a) {
     return C;
 }
 
-// 用 BM 找到的递推式来求第 n 项（配合线性递推模块）
+using matrix = vector<vector<ll>>;
+
+matrix mat_mul(const matrix &A, const matrix &B) {
+    int n = (int)A.size();
+    matrix R(n, vector<ll>(n, 0));
+    for (int i = 0; i < n; i++)
+        for (int t = 0; t < n; t++)
+            if (A[i][t])
+                for (int j = 0; j < n; j++)
+                    R[i][j] = (R[i][j] + A[i][t] * B[t][j]) % MOD;
+    return R;
+}
+
+// 用 BM 找到的递推式 C 求第 n 项：矩阵快速幂 O(k^3 log n)
+// 递推式: a[i] = -C[1]*a[i-1] - C[2]*a[i-2] - ... - C[k]*a[i-k]
 ll linear_recurrence(const poly &a, const poly &C, ll n) {
-    // 这里可以用矩阵快速幂（当阶数小时）
-    // 也可以用 Kitamasa 方法（当阶数大时，见第 79 篇）
-    // 先用矩阵快速幂实现一个简单的版本
     int k = (int)C.size() - 1;
     if (n < (int)a.size()) return a[n] % MOD;
+    if (k == 0) return 0;  // C = [1]，递推退化为全 0
 
-    // 构造转移矩阵（k×k）
-    // 省略，参见第 74 篇矩阵快速幂
-    // ...
-    return 0; // placeholder, 实际使用时需要完整实现
+    // 转移矩阵 M：状态 (a_i, a_{i-1}, ..., a_{i-k+1})^T
+    matrix M(k, vector<ll>(k, 0));
+    for (int j = 0; j < k; j++)
+        M[0][j] = (MOD - C[j + 1]) % MOD;
+    for (int i = 1; i < k; i++)
+        M[i][i - 1] = 1;
+
+    // 计算 M^{n-k+1}
+    matrix R(k, vector<ll>(k, 0));
+    for (int i = 0; i < k; i++) R[i][i] = 1;
+    ll e = n - k + 1;
+    while (e) {
+        if (e & 1) R = mat_mul(R, M);
+        M = mat_mul(M, M);
+        e >>= 1;
+    }
+    // 初始状态 (a[k-1], a[k-2], ..., a[0])^T
+    ll ans = 0;
+    for (int j = 0; j < k; j++)
+        ans = (ans + R[0][j] * a[k - 1 - j]) % MOD;
+    return ans;
 }
 ```
 

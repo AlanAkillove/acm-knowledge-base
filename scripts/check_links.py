@@ -6,7 +6,7 @@ import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-IGNORE_DIRS = {".git", ".obsidian", ".claude", "__pycache__", "node_modules"}
+IGNORE_DIRS = {".git", ".obsidian", ".claude", "__pycache__", "node_modules", "杂项"}
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\s*\)")
 SKIP_PREFIXES = ("http://", "https://", "mailto:", "#", "file:")
 

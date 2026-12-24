@@ -253,22 +253,21 @@ A → B → C
 - $D$：后继 $A$（未知）→ 暂时无法判断
 - $A$：后继 $B$（WIN）→ 但不能马上判断
 
-继续递推：$B$ 被判定为 WIN 后，反向边 $D \to B$ 处理：$D$ 的后继 $B$ 是 WIN，减少 $D$ 的 outdeg。$D$ 的出度只有 1（只连向 $A$），outdeg 现在是 0？不对——$D$ 只连向 $A$，$D$ 的后继是 $A$，不是 $B$。$B$ 被判定为 WIN 不影响 $D$。
-
-等等，让我重新整理。反向边是：
-- $C \to B$，$D \to B$
-- $A \to D$
-- $B \to A$
+反向边（由原边反向得到）为：
+- $C \to B$（原边 $B \to C$）
+- $D \to B$（原边 $B \to D$）
+- $A \to D$（原边 $D \to A$）
+- $B \to A$（原边 $A \to B$）
 
 流程：
-1. $C$（LOSE）入队
-2. 处理 $C \to B$（反向边）：$B$ 的后继 $C$ 是 LOSE → $B$ 是 WIN，$B$ 入队
-3. 处理 $B \to A$（反向边）：$A$ 的后继 $B$ 是 WIN → outdeg[$A$]--。$A$ 的出度为 1，outdeg 变为 0 → 所有后继都是 WIN → $A$ 是 LOSE，$A$ 入队
-4. 处理 $B \to D$（反向边）：$D$ 的后继 $B$ 是 WIN → outdeg[$D$]--。$D$ 的出度为 1，outdeg 变为 0 → 所有后继都是 WIN → $D$ 是 LOSE，$D$ 入队
+1. $C$（LOSE）入队。
+2. 处理反向边 $C \to B$：$B$ 的后继 $C$ 是 LOSE → $B$ 是 WIN，$B$ 入队。
+3. 处理反向边 $B \to A$：$A$ 的后继 $B$ 是 WIN → outdeg[$A$] 从 1 减到 0 → 所有后继都是 WIN → $A$ 是 LOSE，$A$ 入队。
+4. 处理反向边 $A \to D$：$D$ 的后继 $A$ 是 LOSE → $D$ 是 WIN，$D$ 入队。
 
-最终：$A$ LOSE, $B$ WIN, $C$ LOSE, $D$ LOSE。没有 DRAW 状态。
+最终：$A$ LOSE, $B$ WIN, $C$ LOSE, $D$ WIN。没有 DRAW 状态。
 
-验证：从 $A$ 出发，只能到 $B$（WIN），$A$ 的所有后继都是 WIN，所以 $A$ 是 LOSE ✓
+验证：从 $A$ 出发只能到 $B$（WIN），所以 $A$ 是 LOSE；从 $D$ 出发只能到 $A$（LOSE），所以 $D$ 是 WIN ✓
 
 > ❓ 这个例子没有 DRAW，那什么情况下会出现 DRAW？
 >
@@ -331,52 +330,58 @@ A → B → C → D
 
 ## 案例：Codeforces 917B
 
-**问题**（CF 917B - MADMAX）：两个人在 DAG 上玩一个游戏。有 $n$ 个节点，$m$ 条有向边，每条边上有一个字母（小写）。两个人轮流沿边移动棋子，但**每次移动所用的边的字母不能小于上一次移动的字母**。不能移动者输。
+**问题**（CF 917B - MADMAX）：给定一张 $n$ 个点、$m$ 条边的有向无环图，每条边上有一个小写字母。Max 和 Lucas 各有一枚弹珠，初始时 Max 的弹珠在 $i$、Lucas 的弹珠在 $j$，Max 先手，两人轮流移动**自己的**弹珠。第 $t$ 回合移动所用边的字母不能小于第 $t-1$ 回合的字母；第一次移动没有限制。不能移动者输。需要对所有 $(i,j)$ 输出胜者（Max 胜输出 `A`，否则输出 `B`）。
 
 **分析**：
-这个游戏跟普通的 DAG 博弈不同，因为每个节点的状态不仅取决于位置，还取决于“上一次移动的字母”。所以状态需要定义为 $(u, last\_char)$，其中 $last\_char$ 是上一步移动的字母，初始时没有上一步（可以视为 $last\_char = 'a' - 1$）。
+每个状态必须同时记录两枚棋子的位置和上一次移动的字母。定义 `win(u,v,c)` 表示：轮到当前玩家走，自己的棋子位于 $u$、对手的棋子位于 $v$、上一手字母为 $c$ 时是否必胜（$c=0$ 对应字母 `a`，用作初始值即可，因为第一次移动的字母一定 $\ge$ `a`）。
 
-状态总数 $O(26n)$，可以接受。这是一个 DAG 吗？注意每次字母只能增大或不变，所以边上的字母是递增的——这意味着状态图中不可能有环！所以这是一个 DAG 博弈。
+当前玩家可以把 $u$ 沿边 $u\to u'$（边字母 $ch\ge c$）移动。移动后轮到对手，对手的棋子仍在 $v$，自己的棋子变成了 $u'$，所以后继状态是 `win(v, u', ch)`。于是：
+- 存在合法移动 $u\to u'$ 使 `win(v, u', ch)` 为假 → `win(u,v,c)` 为真；
+- 没有这样的移动 → `win(u,v,c)` 为假。
+
+状态数为 $O(26n^2)$。注意状态图无环的原因不是“字母递增”，而是原图本身就是 DAG，且字母允许相等；每次移动都沿原图的有向边走，因此游戏一定结束。最终答案就是 `win(i,j,0)`。
 
 ```cpp
 #include <bits/stdc++.h>
 using namespace std;
 
 const int MAXN = 105;
-vector<pair<int, char>> g[MAXN];
-int win[MAXN][26];  // -1: 未计算, 0: LOSE, 1: WIN
-// win[u][c] 表示当前在 u，上一步字母为 c（0='a'）时的胜负
+vector<pair<int, int>> g[MAXN];  // (终点, 字母编号 0..25)
+int memo[MAXN][MAXN][26];        // -1: 未计算, 0: 必败, 1: 必胜
 
-int dfs(int u, int c) {
-    if (win[u][c] != -1) return win[u][c];
-    for (auto [v, ch] : g[u]) {
-        if (ch - 'a' >= c) {
-            if (dfs(v, ch - 'a') == 0) {
-                return win[u][c] = 1;
-            }
+// 轮到当前玩家：自己的棋子在 u，对手的棋子在 v，上一手字母为 c
+int win(int u, int v, int c) {
+    int &res = memo[u][v][c];
+    if (res != -1) return res;
+    res = 0;
+    for (auto [to, ch] : g[u]) {
+        if (ch >= c && !win(v, to, ch)) {  // 走后双方角色互换
+            res = 1;
+            break;
         }
     }
-    return win[u][c] = 0;
+    return res;
 }
 
 int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
     int n, m;
     cin >> n >> m;
     for (int i = 0; i < m; i++) {
-        int u, v; char ch;
+        int u, v;
+        char ch;
         cin >> u >> v >> ch;
-        g[u].push_back({v, ch});
+        g[u].push_back({v, ch - 'a'});
     }
-    memset(win, -1, sizeof(win));
 
+    memset(memo, -1, sizeof(memo));
     for (int i = 1; i <= n; i++) {
         for (int j = 1; j <= n; j++) {
-            // 从 i 出发，面对对手在 j（初始没有上一步字符，设为 0）
-            // 实际上是：棋子初始在 i，轮到当前玩家走
-            // 状态为 (i, 0) 表示在 i，可以走任意边
-            cout << (dfs(i, 0) ? 'A' : 'B');
+            cout << (win(i, j, 0) ? 'A' : 'B');
         }
-        cout << endl;
+        cout << '\n';
     }
     return 0;
 }

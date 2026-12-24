@@ -28,24 +28,24 @@
 
 ### 3.1 循环矩阵的定义
 
-一个 $n \times n$ 的**循环矩阵** $C$ 由它的第一行 $c = (c_0, c_1, \dots, c_{n-1})$ 完全确定。第 $i$ 行就是第一行**循环右移** $i$ 位：
+一个 $n \times n$ 的**循环矩阵** $C$ 由它的第一列 $c = (c_0, c_1, \dots, c_{n-1})$ 完全确定。第 $j$ 列就是第一列**循环下移** $j$ 位（等价地，第 $i$ 行是上一行循环右移一位）：
 
 $$
 C = \begin{pmatrix}
-c_0 & c_1 & c_2 & \cdots & c_{n-1} \\
-c_{n-1} & c_0 & c_1 & \cdots & c_{n-2} \\
-c_{n-2} & c_{n-1} & c_0 & \cdots & c_{n-3} \\
+c_0 & c_{n-1} & c_{n-2} & \cdots & c_1 \\
+c_1 & c_0 & c_{n-1} & \cdots & c_2 \\
+c_2 & c_1 & c_0 & \cdots & c_3 \\
 \vdots & \vdots & \vdots & \ddots & \vdots \\
-c_1 & c_2 & c_3 & \cdots & c_0
+c_{n-1} & c_{n-2} & c_{n-3} & \cdots & c_0
 \end{pmatrix}
 $$
 
-即 $C_{ij} = c_{(j-i) \bmod n}$。
+即 $C_{ij} = c_{(i-j) \bmod n}$。
 
 三种典型的循环矩阵：
-- 单位矩阵：第一行 $(1, 0, 0, \dots, 0)$
-- 循环移位矩阵：第一行 $(0, 1, 0, \dots, 0)$
-- 全 1 矩阵：第一行 $(1, 1, 1, \dots, 1)$
+- 单位矩阵：第一列 $(1, 0, 0, \dots, 0)$
+- 循环移位矩阵：第一列 $(0, 1, 0, \dots, 0)$
+- 全 1 矩阵：第一列 $(1, 1, 1, \dots, 1)$
 
 ### 3.2 循环矩阵在 DFT 下对角化
 
@@ -78,17 +78,17 @@ $$C(a) \cdot C(b) = C(a * b)$$
 
 其中 $*$ 是循环卷积。所以两个循环矩阵相乘也是 $O(n \log n)$。
 
-**手算例子**：考虑 $3 \times 3$ 循环矩阵 $C$，第一行 $c = (1, 2, 3)$。
+**手算例子**：考虑 $3 \times 3$ 循环矩阵 $C$，第一列 $c = (1, 2, 3)$。
 
 $$C = \begin{pmatrix}
-1 & 2 & 3 \\
-3 & 1 & 2 \\
-2 & 3 & 1
+1 & 3 & 2 \\
+2 & 1 & 3 \\
+3 & 2 & 1
 \end{pmatrix}$$
 
 计算 $C \cdot v$，其中 $v = (1, 0, 0)^T$。
 
-直接算：$Cv = (1, 3, 2)^T$。
+直接算：$Cv = (1, 2, 3)^T$（正好是 $C$ 的第一列 $c$）。
 
 用 FFT 方法（为了手算，我们用三次单位根 $\omega_3$）：
 
@@ -102,9 +102,9 @@ $$\hat{c}_2 = 1 + 2\omega_3^2 + 3\omega_3^4 = 1 + 2\omega_3^2 + 3\omega_3$$
 
 $\hat{v} = \text{DFT}(1, 0, 0) = (1, 1, 1)$
 
-$\hat{w} = \hat{c} \odot \hat{v} = (6, \hat{c}_1, \hat{c}_2)$
+$\hat{w} = \hat{c} \odot \hat{v} = (6, \hat{c}_1, \hat{c}_2) = \hat{c}$
 
-IFFT 后得到 $(1, 3, 2)$，和直接计算一致。
+IFFT 后得到 $(1, 2, 3)$，和直接计算一致。
 
 ### 3.3 循环矩阵的另一条重要性质
 
@@ -128,7 +128,7 @@ a_{n-1} & a_{n-2} & a_{n-3} & \cdots & a_0
 \end{pmatrix}
 $$
 
-即 $T_{ij} = a_{j-i}$，由 $2n-1$ 个参数 $\{a_{-(n-1)}, \dots, a_{n-1}\}$ 决定。
+即 $T_{ij} = a_{i-j}$，由 $2n-1$ 个参数 $\{a_{-(n-1)}, \dots, a_{n-1}\}$ 决定。
 
 循环矩阵是 Toeplitz 矩阵的一个子类（多了一个“循环”条件：$a_k = a_{k-n}$）。
 
@@ -147,41 +147,48 @@ Toeplitz 矩阵乘向量 $T \cdot v$ 可以**嵌入**成循环矩阵问题。
    a_{i-2n} & n < i < 2n
    \end{cases}$$
 
-2. 构造 $2n$ 维的循环矩阵 $C$（第一行为 $c$）
+2. 构造 $2n$ 维的循环矩阵 $C$（第一列为 $c$）
 3. 构造补零后的向量 $v' = (v_0, \dots, v_{n-1}, 0, \dots, 0)^T$
 4. 计算 $w' = C \cdot v'$（用 FFT，$O(n \log n)$）
 5. 取 $w'$ 的前 $n$ 个分量就是 $Tv$ 的结果
 
 ❓ **这个嵌入为什么正确？**
 
-设 $C$ 是第一行为 $c$ 的 $2n \times 2n$ 循环矩阵。$C_{ij} = c_{(j-i) \bmod 2n}$。
+设 $C$ 是第一列为 $c$ 的 $2n \times 2n$ 循环矩阵，即 $C_{ij} = c_{(i-j) \bmod 2n}$。
 
-对于 $0 \le i, j < n$，有 $(j-i) \bmod 2n = j-i$（因为 $|j-i| < n$），所以 $C_{ij} = a_{j-i} = T_{ij}$，只要 $c_{j-i} = a_{j-i}$。
+对于 $0 \le i, j < n$，分两种情况（注意 $|i-j| < n$）：
+
+- 若 $i \ge j$，则 $(i-j) \bmod 2n = i-j \in [0, n-1]$，故 $C_{ij} = c_{i-j} = a_{i-j}$；
+- 若 $i < j$，则 $(i-j) \bmod 2n = 2n-(j-i) \in [n+1, 2n-1]$，故 $C_{ij} = c_{2n-(j-i)} = a_{-(j-i)} = a_{i-j}$。
+
+两种情形都有 $C_{ij} = a_{i-j} = T_{ij}$。
 
 对于 $i$ 从 $n$ 到 $2n-1$，$C_{ij}$ 不会影响前 $n$ 个结果分量，因为我们把 $v'$ 的后 $n$ 个分量设成了 0。
 
-这里的关键是 $c$ 的构造：我们把 $a$ 的正负两部分分别放在 $c$ 的前半和后半，长度正好是 $2n$，使得对所有的 $0 \le i < n, 0 \le j < n$ 都有 $c_{(j-i) \bmod 2n} = a_{j-i}$。
+这里的关键是 $c$ 的构造：我们把 $a$ 的正下标部分放在 $c$ 的前半、负下标部分放在后半，长度正好是 $2n$，使得对所有的 $0 \le i < n, 0 \le j < n$ 都有 $c_{(i-j) \bmod 2n} = a_{i-j}$。
 
 **手算例子**：$T = \begin{pmatrix} 1 & 2 \\ 3 & 1 \end{pmatrix}$，$v = (1, 0)^T$。
+
+这里 $T_{ij} = a_{i-j}$，所以 $a_0 = 1$，$a_{-1} = 2$，$a_1 = 3$。
 
 直接算：$Tv = (1, 3)^T$。
 
 用嵌入法：$n=2$，$2n=4$。
 
-$c = (a_0, a_1, a_{-2}, a_{-1}) = (1, 3, 2, 1)$（这里我们按 $a_0, a_1, a_2, \dots$ 和 $a_{-1}, a_{-2}, \dots$ 的顺序）。
+$c = (a_0, a_1, 0, a_{-1}) = (1, 3, 0, 2)$。
 
 为了验证：构造：
 
 $$C = \begin{pmatrix}
-1 & 3 & 2 & 1 \\
-1 & 1 & 3 & 2 \\
-2 & 1 & 1 & 3 \\
-3 & 2 & 1 & 1
+1 & 2 & 0 & 3 \\
+3 & 1 & 2 & 0 \\
+0 & 3 & 1 & 2 \\
+2 & 0 & 3 & 1
 \end{pmatrix}$$
 
 $v' = (1, 0, 0, 0)^T$
 
-$Cv' = (1, 1, 2, 3)^T$
+$Cv' = (1, 3, 0, 2)^T$
 
 取前 2 个分量：$(1, 3)$，和 $Tv$ 一致！
 
@@ -211,7 +218,7 @@ $$
 
 $$C^{-1} = F^* \text{diag}(\hat{c}^{-1}) F$$
 
-即 $C^{-1}$ 也是循环矩阵，它的第一行是 $c$ 的 DFT 的逐点倒数再做 IDFT。
+即 $C^{-1}$ 也是循环矩阵，它的第一列是 $c$ 的 DFT 的逐点倒数再做 IDFT。
 
 当然，这要求所有 $\hat{c}_k \neq 0$（否则 $C$ 不可逆）。
 
@@ -230,6 +237,7 @@ using namespace std;
 using cd = complex<double>;
 const double PI = acos(-1);
 
+// 注意：位反转与 len <<= 1 的蝶形写法要求 n 是 2 的幂
 void fft(vector<cd> &a, bool invert) {
     int n = a.size();
     for (int i = 1, j = 0; i < n; i++) {
@@ -254,17 +262,29 @@ void fft(vector<cd> &a, bool invert) {
     if (invert) for (auto &x : a) x /= n;
 }
 
-// 循环矩阵乘向量：C(c) * v
-// c[0..n-1] 是循环矩阵的第一行
+// 循环矩阵乘向量：C(c) * v，其中 C_ij = c_{(i-j) mod n}
+// c[0..n-1] 是循环矩阵的第一列（也是定义参数）
 vector<double> circulant_multiply(const vector<double>& c, const vector<double>& v) {
     int n = c.size();
-    vector<cd> fc(c.begin(), c.end()), fv(v.begin(), v.end());
+    // FFT 要求长度 len 是 2 的幂；先做长度 len 的普通卷积（容纳长度 2n-1 的结果），
+    // 再把 i+n 处的回绕部分折回，得到长度为 n 的循环卷积。
+    int len = 1;
+    while (len < 2 * n - 1) len <<= 1;
+    vector<cd> fc(len), fv(len);
+    for (int i = 0; i < n; i++) {
+        fc[i] = c[i];
+        fv[i] = v[i];
+    }
     fft(fc, false);
     fft(fv, false);
-    for (int i = 0; i < n; i++) fc[i] *= fv[i];
+    for (int i = 0; i < len; i++) fc[i] *= fv[i];
     fft(fc, true);
     vector<double> res(n);
-    for (int i = 0; i < n; i++) res[i] = fc[i].real();
+    for (int i = 0; i < n; i++) {
+        double val = fc[i].real();
+        if (i + n < len) val += fc[i + n].real();  // 下标 mod n 的回绕
+        res[i] = val;
+    }
     return res;
 }
 ```
@@ -279,7 +299,7 @@ vector<double> toeplitz_multiply(const vector<double>& a_pos,
                                   const vector<double>& a_neg,
                                   const vector<double>& v) {
     int n = a_pos.size();
-    // 构造循环矩阵的第一行
+    // 构造循环矩阵的第一列 c（C_ij = c_{(i-j) mod 2n}）
     vector<double> c(2 * n, 0);
     for (int i = 0; i < n; i++) c[i] = a_pos[i];
     for (int i = 0; i < n - 1; i++) c[2 * n - 1 - i] = a_neg[i];
@@ -298,8 +318,9 @@ vector<double> toeplitz_multiply(const vector<double>& a_pos,
 ### 4.3 循环矩阵求逆
 
 ```cpp
-// 求循环矩阵 C(c) 的逆矩阵的第一行
-// 返回第一行 c_inv，满足 C(c_inv) = C(c)^{-1}
+// 求循环矩阵 C(c) 的逆矩阵的第一列
+// 返回第一列 c_inv，满足 C(c_inv) = C(c)^{-1}
+// 注意：这里直接对长度 n 做 fft，要求 n 是 2 的幂
 vector<double> circulant_inverse(const vector<double>& c) {
     int n = c.size();
     vector<cd> fc(c.begin(), c.end());
@@ -331,6 +352,8 @@ const ll MOD = 998244353, ROOT = 3;
 void ntt(vector<ll>& a, bool invert);
 // ...
 
+// 注意：这里直接把长度 n 交给 ntt，要求 n 是 2 的幂
+// （一般地，NTT 的长度必须整除 MOD - 1；998244353 的 NTT 只支持 2 的幂长度，最大 2^23）
 vector<ll> circulant_multiply_mod(const vector<ll>& c, const vector<ll>& v) {
     int n = c.size();
     vector<ll> fc = c, fv = v;
@@ -350,7 +373,7 @@ vector<ll> circulant_multiply_mod(const vector<ll>& c, const vector<ll>& v) {
 
 在环形结构上做 DP，转移只依赖于相对距离时，转移矩阵就是循环矩阵。可以利用循环矩阵快速幂 $O(n \log n \log k)$ 求出 $k$ 步后的状态。
 
-例如：一个 $n$ 个点的环，每步可以从 $i$ 走到 $i\pm 1 \bmod n$（等概率）。求 $k$ 步后每个位置的概率分布。转移矩阵 $P$ 是循环矩阵（第一行为 $(\frac12, \frac12, 0, \dots, 0)$），$P^k$ 也是循环矩阵。
+例如：一个 $n$ 个点的环，每步可以从 $i$ 走到 $i\pm 1 \bmod n$（等概率）。求 $k$ 步后每个位置的概率分布。转移矩阵 $P$ 是循环矩阵（第一列为 $(0, \frac12, 0, \dots, 0, \frac12)$，$n \ge 3$），$P^k$ 也是循环矩阵。
 
 ### 5.2 卷积
 

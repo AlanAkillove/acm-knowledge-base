@@ -99,27 +99,27 @@ $$A = \begin{pmatrix}
 **Step 2**：计算序列 $s_i = u^T A^i b$。
 
 $A^0 b = (1, 0, 0)^T$，$s_0 = 1$
-$A^1 b = (0, 1, 0)^T$，$s_1 = 1$
-$A^2 b = (0, 0, 1)^T$，$s_2 = 1$
+$A^1 b = (0, 0, 1)^T$，$s_1 = 1$
+$A^2 b = (0, 1, 0)^T$，$s_2 = 1$
 $A^3 b = (1, 0, 0)^T$，$s_3 = 1$
-$A^4 b = (0, 1, 0)^T$，$s_4 = 1$
+$A^4 b = (0, 0, 1)^T$，$s_4 = 1$
 
-序列：$1, 1, 1, 1, 1, 1, \dots$。这显然满足递推 $s_i = s_{i-1}$，所以最小多项式次数 $d=1$，特征多项式是 $x-1$？
+序列：$1, 1, 1, 1, 1, 1, \dots$。这显然满足递推 $s_i = s_{i-1}$，BM 从投影序列只能得到 $d=1$ 的递推（对应多项式 $x-1$）。
 
-等等，这不对。$A$ 的实际最小多项式是 $x^3 - 1$（因为 $A^3 = I$）。为什么投影序列只给了 $x-1$？
+等等，这不对。$A$ 的真实最小多项式是 $x^3 - 1$（因为 $A^3 = I$ 且 $A \ne I$）。为什么投影序列只给了 $x-1$？
 
-问题出在 $u$ 的选择上。如果 $u$ 在所有特征向量上的投影在某些方向上为零，序列的递推式可能“降阶”。这就是为什么 WIedemann 算法需要**随机选择** $u$ 的原因——以高概率避免这种退化。
+问题出在 $u$ 的选择上。如果 $u$ 在某些特征方向上的投影为零，序列的递推式可能“降阶”。这就是为什么 Wiedemann 算法需要**随机选择** $u$ 的原因——以高概率避免这种退化。
 
 换一个 $u = (1, 2, 0)^T$。
 
 $s_0 = u^T A^0 b = (1, 2, 0) \cdot (1, 0, 0)^T = 1$
-$s_1 = u^T A^1 b = (1, 2, 0) \cdot (0, 1, 0)^T = 2$
-$s_2 = u^T A^2 b = (1, 2, 0) \cdot (0, 0, 1)^T = 0$
+$s_1 = u^T A^1 b = (1, 2, 0) \cdot (0, 0, 1)^T = 0$
+$s_2 = u^T A^2 b = (1, 2, 0) \cdot (0, 1, 0)^T = 2$
 $s_3 = u^T A^3 b = (1, 2, 0) \cdot (1, 0, 0)^T = 1$
-$s_4 = u^T A^4 b = (1, 2, 0) \cdot (0, 1, 0)^T = 2$
-$s_5 = u^T A^5 b = (1, 2, 0) \cdot (0, 0, 1)^T = 0$
+$s_4 = u^T A^4 b = (1, 2, 0) \cdot (0, 0, 1)^T = 0$
+$s_5 = u^T A^5 b = (1, 2, 0) \cdot (0, 1, 0)^T = 2$
 
-序列：$1, 2, 0, 1, 2, 0, \dots$
+序列：$1, 0, 2, 1, 0, 2, \dots$
 
 显然满足 $s_i = s_{i-3}$（$s_i - s_{i-3} = 0$），三阶递推。这对应 $x^3 - 1$，就是 $A$ 的最小多项式！
 
@@ -229,11 +229,12 @@ const ll MOD = 1'000'000'007;
 // 黑盒接口：计算 A * x
 // 实际使用时根据问题实现
 vector<ll> mul_A(const vector<ll>& x) {
-    // 示例：3-cycle 置换矩阵
+    // 示例：3-cycle 置换矩阵 A = [[0,1,0],[0,0,1],[1,0,0]]
+    // 即 (A * x)[i] = x[(i + 1) % n]
     int n = x.size();
     vector<ll> res(n);
     for (int i = 0; i < n; i++)
-        res[(i + 1) % n] = x[i];
+        res[i] = x[(i + 1) % n];
     return res;
 }
 
@@ -242,6 +243,11 @@ ll inner_prod(const vector<ll>& a, const vector<ll>& b) {
     for (int i = 0; i < (int)a.size(); i++)
         s = (s + a[i] * b[i]) % MOD;
     return s;
+}
+
+bool is_zero(const vector<ll>& a) {
+    for (ll x : a) if (x != 0) return false;
+    return true;
 }
 
 // Berlekamp-Massey
@@ -297,28 +303,32 @@ poly poly_mod(poly a, const poly& p) {
 
 // Wiedemann 算法核心：求 A^k * b
 vector<ll> wiedemann(const vector<ll>& b, ll k, int n) {
-    // Step 1: 随机选取 u
-    vector<ll> u(n);
-    mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
-    for (int i = 0; i < n; i++)
-        u[i] = uniform_int_distribution<ll>(1, MOD-1)(rng);
+    if (k == 0) return b;                       // A^0 b = b
+    if (is_zero(b)) return vector<ll>(n, 0);    // A^k * 0 恒为零向量
 
-    // Step 2: 生成标量序列
-    int d_est = min(n, 50); // 实际中应该根据问题调整，或者自适应
-    vector<ll> seq(2 * d_est);
-    vector<ll> v = b;
-    for (int i = 0; i < 2 * d_est; i++) {
-        seq[i] = inner_prod(u, v);
-        v = mul_A(v);
+    mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
+
+    // Step 1-3: 随机选取 u，生成 2n 项标量序列，再用 BM 求最小多项式
+    // 最小多项式次数 d <= n，2n 项足以让 BM 恢复；若投影序列恒为 0 则重新采样 u
+    poly C;
+    while (true) {
+        vector<ll> u(n);
+        for (int i = 0; i < n; i++)
+            u[i] = uniform_int_distribution<ll>(1, MOD-1)(rng);
+
+        vector<ll> seq(2 * n);
+        vector<ll> v = b;
+        for (int i = 0; i < 2 * n; i++) {
+            seq[i] = inner_prod(u, v);
+            v = mul_A(v);
+        }
+
+        C = berlekamp_massey(seq);
+        if (C.size() > 1) break;  // 得到非零递推；否则换 u 重试
     }
 
-    // Step 3: BM 求最小多项式
-    poly C = berlekamp_massey(seq);
+    // 已保证 C.size() > 1，故 d >= 1，C[1..d] 与 basis[0..d-1] 均有定义
     int d = (int)C.size() - 1;
-    if (d <= 0) d = 1;
-
-    // 如果估计的阶数不够，需要重新计算更多项
-    // （这里简化处理，实际需要自适应）
 
     // Step 4: 暴力计算基向量 A^i * b, i=0..d-1
     vector<vector<ll>> basis(d);
@@ -327,11 +337,11 @@ vector<ll> wiedemann(const vector<ll>& b, ll k, int n) {
         basis[i] = mul_A(basis[i - 1]);
 
     // Step 5: 用 Kitamasa 求系数（多项式模幂）
-    // 特征多项式: P(x) = x^d - C[1]x^{d-1} - ... - C[d]
+    // 特征多项式: P(x) = x^d + C[1]x^{d-1} + ... + C[d]（首一，按升幂存储）
     poly p(d + 1, 0);
-    p[0] = 1;
-    for (int i = 1; i <= d; i++)
-        p[i] = (-C[i] % MOD + MOD) % MOD;
+    p[d] = 1;
+    for (int i = 0; i < d; i++)
+        p[i] = C[d - i];
 
     // 计算 x^k mod p(x)
     poly res = {1}, base = {0, 1};
@@ -345,6 +355,7 @@ vector<ll> wiedemann(const vector<ll>& b, ll k, int n) {
         base = poly_mod(base, p);
         exp >>= 1;
     }
+    res.resize(d, 0); // 确保系数向量长度为 d
 
     // Step 6: 组合基向量
     vector<ll> ans(n, 0);
@@ -362,7 +373,7 @@ int main() {
     ll k = 10;
     vector<ll> res = wiedemann(b, k, n);
     // 3-cycle: A^10 = A^(10 mod 3) = A^1
-    // A^1 * (1,0,0) = (0,1,0)
+    // A^1 * (1,0,0) = (0,0,1)
     cout << "A^10 * b = (" << res[0] << ", " << res[1] << ", " << res[2] << ")\n";
     return 0;
 }
@@ -373,28 +384,35 @@ int main() {
 ```cpp
 // 用 Wiedemann 解 Ax = b（假设 A 可逆）
 vector<ll> wiedemann_solve(const vector<ll>& b, int n) {
-    // 1. 求 A 的最小多项式
-    vector<ll> u(n);
+    // b = 0 时 x = 0 即为解（也避免投影序列恒为 0）
+    if (is_zero(b)) return vector<ll>(n, 0);
+
+    // 1. 随机选 u，生成 2n 项序列并用 BM 求最小多项式
     mt19937 rng(chrono::steady_clock::now().time_since_epoch().count());
-    for (int i = 0; i < n; i++)
-        u[i] = uniform_int_distribution<ll>(1, MOD-1)(rng);
+    poly C;
+    while (true) {
+        vector<ll> u(n);
+        for (int i = 0; i < n; i++)
+            u[i] = uniform_int_distribution<ll>(1, MOD-1)(rng);
 
-    int d_est = min(n, 100);
-    vector<ll> seq(2 * d_est);
-    vector<ll> v = b;
-    for (int i = 0; i < 2 * d_est; i++) {
-        seq[i] = inner_prod(u, v);
-        v = mul_A(v);
+        vector<ll> seq(2 * n);
+        vector<ll> v = b;
+        for (int i = 0; i < 2 * n; i++) {
+            seq[i] = inner_prod(u, v);
+            v = mul_A(v);
+        }
+
+        C = berlekamp_massey(seq);
+        if (C.size() > 1) break;  // 得到非零递推；否则换 u 重试
     }
+    int d = (int)C.size() - 1;  // 已保证 d >= 1，下面 C[d] 与 Ab[0] 均不会越界
 
-    poly C = berlekamp_massey(seq);
-    int d = C.size() - 1;
+    // 最小多项式 m(x) = x^d + C[1] x^{d-1} + ... + C[d]（C[0] = 1）
+    // m(A) = 0，A 可逆时 C[d] = m(0) != 0，且
+    // A^(-1) = -(1/C[d]) * (A^{d-1} + C[1] A^{d-2} + ... + C[d-1] I)
+    // x = A^(-1) * b = -(1/C[d]) * (A^{d-1}b + C[1] A^{d-2}b + ... + C[d-1] b)
 
-    // m(x) = x^d - c1 x^{d-1} - ... - cd = 0
-    // A^(-1) = (1/cd) * (A^{d-1} - c1 A^{d-2} - ... - c_{d-1} I)
-    // x = A^(-1) * b = (1/cd) * (A^{d-1}b - c1 A^{d-2}b - ... - c_{d-1} b)
-
-    ll cd = (-C[d] % MOD + MOD) % MOD; // m(x) 的常数项
+    ll cd = C[d]; // m(x) 的常数项
     if (cd == 0) {
         // A 不可逆
         return {};
@@ -406,21 +424,20 @@ vector<ll> wiedemann_solve(const vector<ll>& b, int n) {
     for (int i = 1; i < d; i++)
         Ab[i] = mul_A(Ab[i-1]);
 
-    // x = (1/cd) * (A^{d-1}b - c1*A^{d-2}b - ... - c_{d-1}*b)
+    // x = -(1/C[d]) * sum_{t=0}^{d-1} C[d-1-t] * (A^t b)，其中 C[0] = 1
     vector<ll> x(n, 0);
-    for (int i = 1; i <= d; i++) {
-        ll coeff = (-C[i] % MOD + MOD) % MOD;
-        if (i == d) coeff = 1; // 最高次项系数是 1
+    for (int t = 0; t < d; t++) {
+        ll coeff = C[d - 1 - t];
         for (int j = 0; j < n; j++)
-            x[j] = (x[j] + coeff * Ab[d - i][j]) % MOD;
+            x[j] = (x[j] + coeff * Ab[t][j]) % MOD;
     }
 
     ll inv_cd = 1;
-    // 计算 cd 的逆元
+    // 计算 -1/C[d]
     {
         ll a = cd, e = MOD - 2, r = 1;
         while (e) { if (e & 1) r = r * a % MOD; a = a * a % MOD; e >>= 1; }
-        inv_cd = r;
+        inv_cd = (MOD - r) % MOD;
     }
     for (int j = 0; j < n; j++)
         x[j] = x[j] * inv_cd % MOD;
@@ -465,7 +482,7 @@ $\kappa$ 是条件数，$m$ 是稀疏矩阵的非零元素个数。
 **推荐练习题**：
 
 - [Codeforces 1096G Lucky Tickets](https://codeforces.com/problemset/problem/1096/G) — NTT 优化多项式幂运算，黑盒迭代思想
-- [洛谷 P4719 【模板】矩阵树定理](https://www.luogu.com.cn/problem/P4719) — 可以用稀疏矩阵技术求解
+- [洛谷 P6178 【模板】Matrix-Tree 定理 / 矩阵树定理](https://www.luogu.com.cn/problem/P6178) — 线性代数在图论中的应用（高斯消元求行列式）
 
 ---
 
