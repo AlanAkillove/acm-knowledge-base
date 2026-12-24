@@ -17,6 +17,7 @@
 ### Added
 
 - 补全 [#4 素数（上）](01-数论/04-素数（上）：判定与试除法.md) 的 Python 参考代码 [01-04-03.py](codes/python/01/01-04/01-04-03.py)（确定性 Miller-Rabin）
+- 补全数论 #1–#3 的 C++ 参考代码（`codes/cpp/01/01-01` 至 `01-03` 共 9 个文件），数论前 4 篇实现 C++17 / Python 3 双语对齐
 - 新增 [scripts/check_links.py](scripts/check_links.py) 本地相对链接检查脚本，并在 [CONTRIBUTING.md](CONTRIBUTING.md) 中补充使用说明
 
 ### Changed
