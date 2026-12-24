@@ -11,7 +11,7 @@
 
 普通对数 $\log_a b = x$ 可以在实数范围内用计算器一键求出。但在模 $p$ 的离散世界里，求 $x$ 满足 $a^x \equiv b \pmod{p}$ 是一个公认的困难问题——目前没有多项式时间的通用解法。
 
-竞赛中的 $p$ 通常不会大到「不可解」的程度（$p \le 10^9$ 量级），BSGS（Baby-Step Giant-Step）算法可以在 $O(\sqrt{p})$ 时间内解决它。对于更大的 $p$，扩展 BSGS 还能处理 $\gcd(a, p) \neq 1$ 的情况。
+竞赛中的 $p$ 通常不会大到“不可解”的程度（$p \le 10^9$ 量级），BSGS（Baby-Step Giant-Step）算法可以在 $O(\sqrt{p})$ 时间内解决它。对于更大的 $p$，扩展 BSGS 还能处理 $\gcd(a, p) \neq 1$ 的情况。
 
 ---
 
@@ -213,7 +213,7 @@ BSGS 的正确性来自恒等变换 $a^{it} \equiv b \cdot a^j$——这等价�
 
 BSGS 的核心是 Meet-in-the-Middle——用空间换时间，把 $O(p)$ 的暴力降到 $O(\sqrt{p})$。$t = \lceil \sqrt{p} \rceil$ 的分块大小最小化了总步数。扩展 BSGS 通过不断提取 $\gcd$ 将不互质的情况逐步化为互质情况。
 
-下一篇是 **LTE 引理**（Lifting The Exponent）——一个在竞赛中处理「素数幂整除性」问题的利器。当题目问「$p$ 在 $a^n \pm b^n$ 中的最高幂次是多少」时，LTE 就是答案。
+下一篇是 **LTE 引理**（Lifting The Exponent）——一个在竞赛中处理“素数幂整除性”问题的利器。当题目问“$p$ 在 $a^n \pm b^n$ 中的最高幂次是多少”时，LTE 就是答案。
 
 ---
 
