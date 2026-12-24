@@ -23,7 +23,7 @@
 
 ### 报告问题
 
-发现以下问题时，欢迎提交 [Issue](https://github.com/AlanAkillove/ACM/issues)：
+发现以下问题时，欢迎提交 [Issue](https://github.com/AlanAkillove/acm-knowledge-base/issues)：
 
 - **内容错误**：推导错误、笔误、公式渲染问题
 - **链接失效**：文档内部引用或外部题目链接失效
@@ -120,9 +120,9 @@
 
 ## 问题反馈
 
-- **Bug / 内容错误**：提交 [Issue](https://github.com/AlanAkillove/ACM/issues)
+- **Bug / 内容错误**：提交 [Issue](https://github.com/AlanAkillove/acm-knowledge-base/issues)
 - **安全相关**：请直接通过邮件联系维护者（见仓库主页），不要公开提交 Issue
-- **一般讨论**：在 [Discussions](https://github.com/AlanAkillove/ACM/discussions) 中发起
+- **一般讨论**：在 [Discussions](https://github.com/AlanAkillove/acm-knowledge-base/discussions) 中发起
 
 ---
 

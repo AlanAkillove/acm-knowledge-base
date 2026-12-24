@@ -62,9 +62,9 @@
 
 简单的参与方式包括：
 
-- **发现笔误、推导错误或死链？** 提交 [Issue](https://github.com/AlanAkillove/ACM/issues)
+- **发现笔误、推导错误或死链？** 提交 [Issue](https://github.com/AlanAkillove/acm-knowledge-base/issues)
 - **有更好的例题或证明思路？** 提 Pull Request
-- **对内容编排有建议？** 在 [Discussions](https://github.com/AlanAkillove/ACM/discussions) 中讨论
+- **对内容编排有建议？** 在 [Discussions](https://github.com/AlanAkillove/acm-knowledge-base/discussions) 中讨论
 
 ## 更新记录
 
