@@ -17,11 +17,13 @@
 ### Added
 
 - 补全 [#4 素数（上）](01-数论/04-素数（上）：判定与试除法.md) 的 Python 参考代码 [01-04-03.py](codes/python/01/01-04/01-04-03.py)（确定性 Miller-Rabin）
+- 新增 [scripts/check_links.py](scripts/check_links.py) 本地相对链接检查脚本，并在 [CONTRIBUTING.md](CONTRIBUTING.md) 中补充使用说明
 
 ### Changed
 
 - 更新 [README](README.md) 参考代码完成进度表，并修正数学板块总篇数为 99 篇
 - 将 [07-动态规划/codes/README.md](07-动态规划/codes/README.md) 改为待补全题目清单，[07-动态规划/README.md](07-动态规划/README.md) 同步注明参考代码整理中
+- 清理过时的过程文档 `DP教程计划.md`、`07-动态规划/完成报告.md`（本地副本保留于忽略目录 `杂项/`，历史可在 Git 提交中查看）
 
 ### Fixed
 
