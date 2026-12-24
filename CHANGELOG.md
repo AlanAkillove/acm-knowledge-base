@@ -27,6 +27,7 @@
 
 ### Fixed
 
+- 补齐 [INDEX.md](INDEX.md) 中动态规划第 12 篇《经典 DP 问题》（编号 116）及篇数统计
 - [#4 素数（上）](01-数论/04-素数（上）：判定与试除法.md) 修复 Miller-Rabin `isPrime` 底数过滤导致的合数误判（[issue #2](https://github.com/AlanAkillove/ACM/issues/2)），同步修复 [01-04-03.cpp](codes/cpp/01/01-04/01-04-03.cpp)
 - 修复附录目录从 `07-附录` 更名为 `00-附录` 后残留的 9 处旧链接（含 CHANGELOG 中 2 处）
 - 修复 [05-线性代数/81-循环矩阵与Toeplitz矩阵.md](05-线性代数/81-循环矩阵与Toeplitz矩阵.md) 中 3 处指向不存在 `04-多项式` 的链接，改指 [第 24 篇 NTT 与多项式基础](01-数论/24-NTT与多项式基础.md)
