@@ -1,7 +1,7 @@
 # Every-SG、Multi-SG 与 Moore's Nim
 
 > Made by Aki.
-> 最后更新于 2026.04.30
+> 最后更新于 2026.12.25
 
 ## 引言
 

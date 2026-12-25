@@ -1,7 +1,7 @@
 # 离散对数与 BSGS
 
 > Made by Aki.
-> 最后更新于 2026.04.30
+> 最后更新于 2026.12.25
 
 给定 $a$ 和 $b$，求最小的非负整数 $x$ 使得 $a^x \equiv b \pmod{p}$。这就是离散对数问题——RSA 和 Diffie-Hellman 的安全性根基，也是竞赛中 BSGS 算法的主场。
 

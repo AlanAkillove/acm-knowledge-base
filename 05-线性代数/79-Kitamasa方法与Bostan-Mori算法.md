@@ -1,7 +1,7 @@
 # Kitamasa 方法与 Bostan-Mori 算法
 
 > Made by Aki.
-> 最后更新于 2026.04.30
+> 最后更新于 2026.12.25
 
 ---
 
